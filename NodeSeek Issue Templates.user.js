@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NodeSeek auto
 // @namespace    https://www.nodeseek.com/
-// @version      1.4.92
+// @version      1.4.93
 // @description  NodeSeek 自定义背景与毛玻璃、自动文字对比色、交易模板、图片上传、主页自动续页、楼中楼与固定回复栏，支持抽奖自动回复和每日签到。
 // @author       vico, wangjialiangsaa
 // @homepageURL  https://github.com/wangjialiangsaa/NodeSeek_auto
@@ -25,7 +25,7 @@
   'use strict';
 
 const APP_ID = 'nsit-app';
-  const VERSION = '1.4.92';
+  const VERSION = '1.4.93';
   const NODEIMAGE_KEY = 'nsit-nodeimage-api-key';
   const RUNTIME_KEY = '__nodeSeekIssueTemplatesRuntime__';
   const STORAGE_KEY = 'nsit-single-server-draft-v1';
@@ -44,6 +44,7 @@ const APP_ID = 'nsit-app';
     ['stickers', '表情包', '编辑器「🐔 工具」左边的表情包按钮：粘贴上传到图库、分组管理、点一下插入'],
     ['lucky', '抽奖配置', '编辑器里的「抽奖配置」入口'],
     ['luckyNotify', '抽奖与中奖通知', '个人统计里的「抽奖 / 中奖」入口，以及帖子的开奖公告按钮'],
+    ['notifyShortcuts', '通知快捷入口', '个人统计里的「@我 / 回复主题 / 私信」入口和各自的未读数'],
     ['tradeStatus', '交易状态', '帖子页 #0 楼旁的「已出 / 已收」按钮'],
     ['repliedPosts', '我的回复', '帖子页和列表页的回复楼层标记'],
     ['authorInfo', '用户资料', '楼主和各楼层的等级、鸡腿、星辰、主题、评论和加入天数'],
@@ -1155,6 +1156,7 @@ function formValues(app) {
     if (app) applyEditorFeatureFlags(app);
     renderLuckyTrigger();
     renderLuckyNotifyEntries();
+    renderNotifyShortcuts();
     renderLuckyAnnounceButton();
     renderTradeStatusActions();
     renderRepliedPostMenu();
@@ -3896,23 +3898,26 @@ function formValues(app) {
     renderPostFilterPanel();
   }
 
+  // open 传函数时是打开设置面板的按钮；传网址时是普通链接，中键 / Ctrl+点击可开新标签页。
   function ensureStatSettingsTrigger(column, name, title, iconPath, open) {
+    const isLink = typeof open === 'string';
     const icon = `<svg viewBox="0 0 48 48" fill="none" aria-hidden="true">${iconPath}</svg>`;
     const block = document.querySelectorAll('#nsk-right-panel-container .user-stat > .stat-block,.nsk-right-panel-container .user-stat > .stat-block')[column];
-    if (!block) return;
+    if (!block) return null;
     let entry = block.querySelector(`:scope > [data-${name}-entry]`);
     if (!entry) {
-      const template = Array.from(block.children).find(node => !node.matches('[data-nsit-lucky-notify],[data-nsit-post-filter-entry],[data-nsit-automation-entry],[data-nsit-background-entry]') && node.querySelector('a'));
+      const template = Array.from(block.children).find(node => !node.matches('[data-nsit-lucky-notify],[data-nsit-post-filter-entry],[data-nsit-automation-entry],[data-nsit-background-entry],[data-nsit-notify-entry]') && node.querySelector('a'));
       const nativeLink = template?.querySelector('a');
-      if (!nativeLink) return;
+      if (!nativeLink) return null;
       // Copy the native row, icon and label's Vue scope attributes to inherit
       // the same typography and two-column spacing as the site's statistics.
       entry = template.cloneNode(false); entry.removeAttribute('id');
       entry.setAttribute(`data-${name}-entry`, '');
       const trigger = nativeLink.cloneNode(false);
-      trigger.removeAttribute('id'); trigger.href = '#';
+      trigger.removeAttribute('id'); trigger.href = isLink ? open : '#';
       trigger.classList.add(`${name}-stat-trigger`); trigger.setAttribute(`data-${name}-trigger`, '');
-      trigger.title = title; trigger.setAttribute('aria-label', title); trigger.setAttribute('role', 'button');
+      trigger.title = title;
+      if (!isLink) { trigger.setAttribute('aria-label', title); trigger.setAttribute('role', 'button'); }
       const nativeIcon = nativeLink.querySelector('svg');
       if (nativeIcon) {
         const svg = nativeIcon.cloneNode(false);
@@ -3922,16 +3927,75 @@ function formValues(app) {
       } else trigger.innerHTML = icon;
       const label = nativeLink.querySelector('span')?.cloneNode(false) || document.createElement('span');
       label.textContent = title; trigger.append(document.createTextNode(' '), label);
-      trigger.addEventListener('click', event => { event.preventDefault(); open(); });
-      trigger.addEventListener('keydown', event => { if (event.key === ' ') { event.preventDefault(); trigger.click(); } });
+      if (!isLink) {
+        trigger.addEventListener('click', event => { event.preventDefault(); open(); });
+        trigger.addEventListener('keydown', event => { if (event.key === ' ') { event.preventDefault(); trigger.click(); } });
+      }
       entry.append(trigger);
     }
     // More than one setting may share a column. Keep a stable order so two
     // ensure calls cannot continuously move one another in MutationObserver.
-    const names = ['nsit-post-filter', 'nsit-background', 'nsit-automation'];
+    const names = ['nsit-post-filter', 'nsit-background', 'nsit-automation', ...NOTIFY_SHORTCUTS.map(([key]) => `nsit-notify-${key.toLowerCase()}`)];
     const following = Array.from(block.children).find(node => names.some((key, index) => index > names.indexOf(name) && node.hasAttribute(`data-${key}-entry`)));
     if (following) { if (entry.nextElementSibling !== following) block.insertBefore(entry, following); }
     else if (entry !== block.lastElementChild) block.append(entry);
+    return entry;
+  }
+
+  /* 通知快捷入口：把 /notification 页的三个标签直接放进个人统计栏。
+   * key 与站点 unViewedCount 的字段名、通知页路由名一致；最后一项是所在列。
+   * 左列比右列多一行，所以「@我」补右列空位，「回复主题 / 私信」并排在末行。 */
+  const NOTIFY_SHORTCUTS = [
+    ['atMe', '@我', '/notification#/atMe', 1, '<circle cx="24" cy="24" r="8" stroke="currentColor" stroke-width="4"/><path d="M32 16v10a6 6 0 0 0 12 0v-2a20 20 0 1 0-8 16" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'],
+    ['reply', '回复主题', '/notification#/reply', 0, '<path d="M44 6H4v30h9v6l10-6h21V6Z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="m21 14-7 7 7 7M14 21h20" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'],
+    ['message', '私信', '/notification#/message?mode=list', 1, '<rect x="4" y="8" width="40" height="32" rx="3" stroke="currentColor" stroke-width="4"/><path d="m5 12 19 15 19-15" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'],
+  ];
+  let notifyShortcutObserver = null;
+  let notifyShortcutSource = null;
+
+  // 站点自己的「通知」行；别人的公开名片里没有这一行，那里也就不加入口。
+  function nativeNotifyLink() {
+    return document.querySelector('#nsk-right-panel-container .user-stat a[href="/notification"],.nsk-right-panel-container .user-stat a[href="/notification"]');
+  }
+
+  // 未读数直接读页面已有的数据，不额外请求接口。站点把评论标为已读后更新的是 meCard。
+  function notifyUnreadCounts() {
+    const pageWindow = typeof unsafeWindow === 'undefined' ? window : unsafeWindow;
+    return pageWindow.meCard?.user?.unViewedCount || pageWindow.__config__?.user?.unViewedCount || {};
+  }
+
+  function renderNotifyShortcuts() {
+    const source = featureEnabled('notifyShortcuts') ? nativeNotifyLink() : null;
+    // 「通知」数字从 3 变 2 只改文本，主观察器收不到，所以单独盯住这一行。
+    if (source !== notifyShortcutSource) {
+      notifyShortcutObserver?.disconnect();
+      notifyShortcutSource = source;
+      if (source) {
+        notifyShortcutObserver ||= new MutationObserver(renderNotifyShortcuts);
+        notifyShortcutObserver.observe(source, { childList: true, characterData: true, subtree: true });
+      }
+    }
+    if (!source) {
+      document.querySelectorAll('[data-nsit-notify-entry]').forEach((node) => node.remove());
+      return;
+    }
+    const counts = notifyUnreadCounts();
+    NOTIFY_SHORTCUTS.forEach(([key, title, href, column, iconPath]) => {
+      const entry = ensureStatSettingsTrigger(column, `nsit-notify-${key.toLowerCase()}`, title, iconPath, href);
+      if (!entry) return;
+      let badge = entry.querySelector('[data-nsit-notify-count]');
+      if (!badge) {
+        entry.dataset.nsitNotifyEntry = key;
+        const label = entry.querySelector('span');
+        badge = label.cloneNode(false);
+        badge.dataset.nsitNotifyCount = '';
+        label.after(document.createTextNode(' '), badge);
+      }
+      // 只在变化时写 DOM，否则会和主观察器互相触发。notify-count 是站点自己的红色角标样式。
+      const count = Number(counts[key]) || 0;
+      if (badge.textContent !== String(count)) badge.textContent = String(count);
+      if (badge.classList.contains('notify-count') !== count > 0) badge.classList.toggle('notify-count', count > 0);
+    });
   }
 
   function ensurePostFilterTrigger() {
@@ -9906,6 +9970,7 @@ function replyEditor() {
     renderRepliedPostLabels();
     ensurePostFilterTrigger();
     ensureAutomaticTaskTrigger();
+    renderNotifyShortcuts();
     renderTradeStatusActions();
   }
   function schedulePageRender() {
@@ -9938,6 +10003,7 @@ function replyEditor() {
   initialize();
   installPostFilters();
   ensureAutomaticTaskTrigger();
+  renderNotifyShortcuts();
   renderRepliedPostMenu();
   renderRepliedPostLabels();
   installTradeStatusActions();

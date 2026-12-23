@@ -1,5 +1,5 @@
   const APP_ID = 'nsit-app';
-  const VERSION = '1.4.92';
+  const VERSION = '1.4.93';
   const NODEIMAGE_KEY = 'nsit-nodeimage-api-key';
   const RUNTIME_KEY = '__nodeSeekIssueTemplatesRuntime__';
   const STORAGE_KEY = 'nsit-single-server-draft-v1';
@@ -18,6 +18,7 @@
     ['stickers', '表情包', '编辑器「🐔 工具」左边的表情包按钮：粘贴上传到图库、分组管理、点一下插入'],
     ['lucky', '抽奖配置', '编辑器里的「抽奖配置」入口'],
     ['luckyNotify', '抽奖与中奖通知', '个人统计里的「抽奖 / 中奖」入口，以及帖子的开奖公告按钮'],
+    ['notifyShortcuts', '通知快捷入口', '个人统计里的「@我 / 回复主题 / 私信」入口和各自的未读数'],
     ['tradeStatus', '交易状态', '帖子页 #0 楼旁的「已出 / 已收」按钮'],
     ['repliedPosts', '我的回复', '帖子页和列表页的回复楼层标记'],
     ['authorInfo', '用户资料', '楼主和各楼层的等级、鸡腿、星辰、主题、评论和加入天数'],

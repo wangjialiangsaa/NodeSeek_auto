@@ -646,6 +646,7 @@
     renderRepliedPostLabels();
     ensurePostFilterTrigger();
     ensureAutomaticTaskTrigger();
+    renderNotifyShortcuts();
     renderTradeStatusActions();
   }
   function schedulePageRender() {
@@ -678,6 +679,7 @@
   initialize();
   installPostFilters();
   ensureAutomaticTaskTrigger();
+  renderNotifyShortcuts();
   renderRepliedPostMenu();
   renderRepliedPostLabels();
   installTradeStatusActions();
