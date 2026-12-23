@@ -2852,7 +2852,7 @@
       const swatch = event.target.closest('[data-nsit-filter-swatch]');
       if (swatch) { syncPostFilterColor(swatch.form || swatch.closest('form'), swatch.dataset.nsitFilterSwatch); return; }
       if (event.target.matches('[data-nsit-filter-tab]')) { state.tab = event.target.dataset.nsitFilterTab; state.editingId = ''; renderPostFilterPanel(); return; }
-      if (action === 'close') { panel.classList.remove('is-open'); return; }
+      if (action === 'close') { closePostFilterPanel(); return; }
       if (action === 'new') { state.editingId = 'new'; renderPostFilterPanel(); return; }
       if (action === 'cancel-edit') { state.editingId = ''; renderPostFilterPanel(); return; }
       if (action === 'edit') { state.editingId = id; renderPostFilterPanel(); return; }
@@ -2867,11 +2867,17 @@
     return panel;
   }
 
+  function closePostFilterPanel() {
+    const panel = document.querySelector('[data-nsit-post-filter-panel]');
+    if (panel) floatClose(panel, () => panel.classList.remove('is-open'));
+  }
+
   function openPostFilterPanel(tab) {
     const panel = ensurePostFilterPanel();
     if (tab === 'block' || tab === 'highlight') panel._nsitPostFilterState = { tab, query: '', editingId: '' };
     panel.classList.add('is-open');
     renderPostFilterPanel();
+    floatOpen(panel, { key: 'filter', close: closePostFilterPanel, handle: '.nsit-filter-panel-head' });
   }
 
   // open 传函数时是打开设置面板的按钮；传网址时是普通链接，中键 / Ctrl+点击可开新标签页。
@@ -4381,9 +4387,10 @@
 
   // lucky 页也匹配本脚本，读名单用的隐藏 iframe 会让脚本在里层再跑一遍。
   // 不加这道判断，就会不断套娃创建 iframe。
+  // 悬浮窗里的页面和直接打开的页面一样对待，否则帖子里看不到「公布中奖名单」。
   function luckyNotifyTopFrame() {
     try {
-      return window.top === window.self;
+      return window.top === window.self || insideFloatWindow();
     } catch (_) {
       return false;
     }
@@ -4852,6 +4859,7 @@
     modal.classList.add('is-open');
     modal.setAttribute('aria-hidden', 'false');
     if (kind === 'won') markLuckyNotifyWonSeen();
+    floatOpen(modal.querySelector('.nsit-lucky-dialog'), { key: `lucky-${kind}`, close: closeLuckyNotifyModals, handle: '.nsit-lucky-head' });
   }
 
   function deleteLuckyNotifyRecord(postId) {
@@ -4910,8 +4918,10 @@
 
   function closeLuckyNotifyModals() {
     document.querySelectorAll('[data-nsit-lucky-notify-modal]').forEach((modal) => {
-      modal.classList.remove('is-open');
-      modal.setAttribute('aria-hidden', 'true');
+      floatClose(modal.querySelector('.nsit-lucky-dialog'), () => {
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+      });
     });
   }
 

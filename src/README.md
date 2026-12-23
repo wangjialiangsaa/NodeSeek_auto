@@ -14,6 +14,7 @@
 - `home-feed.js`：主页与列表页下滑自动续页。
 - `background.js`：自定义图片背景、毛玻璃主体、亮度与文字对比保护、自动取景及外观设置。
 - `sticky-header.js`：顶部导航固定。
+- `float-window.js`：悬浮窗的位置、大小、动画，以及站点页面的内嵌窗口；设置弹窗通过 `floatOpen()` / `floatClose()` 接入。
 - `main.js`：NodeSeek 编辑器集成、事件处理和启动。
 
 ## 性能约定

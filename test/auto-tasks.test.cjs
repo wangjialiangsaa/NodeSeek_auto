@@ -44,7 +44,7 @@ function setup(t,{storage=new Map(),locks=new Set(),settings={dailyCheckin:false
     posts.push(input.value);
     if(confirmReply){w.__config__.postData.comments.push({floorIndex:1,poster:{uid,isMe:true},markdown:input.value});input.value='';}
   });
-  const source=['config.js','ui.js','logic.js','toolbar.js','auto-tasks.js'].map(file=>{
+  const source=['config.js','ui.js','logic.js','toolbar.js','auto-tasks.js','float-window.js'].map(file=>{
     const full=path.join(__dirname,'..','src',file);return fs.existsSync(full)?fs.readFileSync(full,'utf8'):'';
   }).join('\n');
   w.eval(`(function(){${source}\nwindow.testApi={createApp,installToolbar:typeof installEditorToolbar==='function'?installEditorToolbar:null,installQuickReply:typeof installQuickReply==='function'?installQuickReply:null,saveFlags:saveFeatureFlags,applyFlags:applyEditorFeatureFlags,installAuto:typeof installAutomaticTasks==='function'?installAutomaticTasks:null,openSettings:typeof openAutomaticTaskSettings==='function'?openAutomaticTaskSettings:null};})();`);

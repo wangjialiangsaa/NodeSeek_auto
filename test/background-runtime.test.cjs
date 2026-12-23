@@ -54,7 +54,7 @@ function setup(t, { bright = true } = {}) {
   const data = new Uint8ClampedArray(64 * 64 * 4).fill(bright ? 255 : 0);
   for (let i = 3; i < data.length; i += 4) data[i] = 255;
   w.HTMLCanvasElement.prototype.getContext = () => ({ fillRect() {}, drawImage() {}, getImageData: () => ({ data }) });
-  w.eval(`${source}\nwindow.controller = installCustomBackground();`);
+  w.eval(`const floatOpen = () => {}, floatClose = (_, hide) => hide();\n${source}\nwindow.controller = installCustomBackground();`);
   t.after(() => { w.controller.disconnect(); w.close(); });
   return { w, d, storage, loads, controller: w.controller };
 }

@@ -47,7 +47,9 @@
       dialog = document.createElement('div'); dialog.className = 'nsit-auto-modal'; dialog.dataset.nsitAutoDialog = ''; dialog.hidden = true;
       dialog.innerHTML = '<section class="nsit-auto-dialog" role="dialog" aria-modal="true" aria-labelledby="nsit-auto-title"><header><h2 id="nsit-auto-title">自动任务</h2><button type="button" data-nsit-auto-close aria-label="关闭自动任务">×</button></header><form><label><input type="checkbox" name="threadDefaultCollapsed"> 楼中楼默认折叠</label><p>勾选后默认折叠对话，取消勾选则默认展开；更改并保存后立即应用当前页，也用于之后打开的帖子。</p><label><input type="checkbox" name="dailyCheckin"> 每日自动签到</label><p>打开 NodeSeek 任意页面（含主页）即自动签到，无需点击；成功后页面顶部提示获得的鸡腿数，5 秒后自动消失。跨天后继续检查。</p><div class="nsit-auto-choice" role="radiogroup" aria-label="签到奖励"><label><input type="radio" name="checkinMode" value="fixed"> 固定鸡腿</label><label><input type="radio" name="checkinMode" value="random"> 随机鸡腿（试试手气）</label></div><p data-nsit-auto-status="checkin"></p><label><input type="checkbox" name="autoReply"> 抽奖帖自动回复</label><label for="nsit-auto-reply-text">自定义回复语句</label><textarea id="nsit-auto-reply-text" name="replyText" maxlength="500" placeholder="填写后开启自动回复"></textarea><p>打开帖子后，检测楼主正文中的官方抽奖链接（/lucky?post=…&mode=view），自动发送已保存的语句。</p><p>只在当前抽奖帖尝试一次。已回复、已开奖、自己发起的帖子会跳过；直接通过接口发送，停留在当前页，不动回复框里的草稿。</p><p>发送前先查自己最近的评论；6 页以内的帖子再逐页核实，楼层很多的帖子不再逐页翻，避免太慢或被限流后不回复。</p><p data-nsit-auto-status="reply"></p><footer><button type="submit">保存设置</button><span role="status" data-nsit-auto-message></span></footer></form></section>';
       document.body.append(dialog);
-      const close = () => { dialog.hidden = true; };
+      const panel = dialog.querySelector('.nsit-auto-dialog');
+      const close = () => floatClose(panel, () => { dialog.hidden = true; });
+      dialog._nsitClose = close;
       dialog.querySelector('[data-nsit-auto-close]').addEventListener('click', close);
       dialog.addEventListener('click', event => { if (event.target === dialog) close(); });
       dialog.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
@@ -72,6 +74,7 @@
     dialog.querySelector('[name="threadDefaultCollapsed"]').checked = settings.threadDefaultCollapsed;
     dialog.querySelector('[data-nsit-auto-message]').textContent = '';
     dialog.hidden = false; updateAutomaticTaskStatus();
+    floatOpen(dialog.querySelector('.nsit-auto-dialog'), { key: 'automation', close: dialog._nsitClose, handle: 'header' });
     dialog.querySelector('[data-nsit-auto-close]').focus();
   }
 

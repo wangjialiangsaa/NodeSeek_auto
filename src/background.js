@@ -440,10 +440,12 @@
         update();
       };
       const close = () => {
-        modal._nsitAction++; modal.hidden = true;
+        modal._nsitAction++;
+        floatClose(modal.querySelector('.nsit-background-dialog'), () => { modal.hidden = true; });
         void window[BACKGROUND_RUNTIME_KEY]?.apply(backgroundSettings());
         modal._nsitReturnFocus?.focus();
       };
+      modal._nsitClose = close;
       const run = async (settings, persist, reset = false) => {
         const id = ++modal._nsitAction;
         message.textContent = settings.enabled ? '正在加载背景…' : '正在恢复外观…';
@@ -470,5 +472,7 @@
     }
     modal._nsitAction++; modal._nsitReturnFocus = document.activeElement; modal._nsitFill();
     modal.querySelector('[data-nsit-background-message]').textContent = '';
-    modal.hidden = false; modal.querySelector('[data-nsit-background-close]').focus();
+    modal.hidden = false;
+    floatOpen(modal.querySelector('.nsit-background-dialog'), { key: 'background', close: modal._nsitClose, handle: 'header' });
+    modal.querySelector('[data-nsit-background-close]').focus();
   }
