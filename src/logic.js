@@ -5006,9 +5006,14 @@
   async function luckyNotifyCheckItem(item) {
     const winners = await luckyNotifyReadWinners(item);
     if (!winners) return false;
+    // 已开奖的帖子查一次正文，判断有没有 @ 全部中奖人。
+    const html = winners.length ? await luckyNotifyFetchPostHtml(item.postId) : null;
+    // 网络请求全部结束后再读记录，读到写之间不能有 await：
+    // 等待期间新参与、删除的记录（包括别的标签页改的）会被旧数据整份覆盖。
     const records = { ...luckyNotifyRecords() };
     const current = records[String(item.postId)];
-    if (!current) return false;
+    // 记录已删除，或开奖参数已经改了：这次拿到的名单作废
+    if (!current || luckyNotifyLuckyUrl(current) !== luckyNotifyLuckyUrl(item)) return false;
     current.winners = winners;
     current.checkedAt = Date.now();
     const ownId = String(currentNodeSeekUserId() || '');
@@ -5016,12 +5021,8 @@
     current.wonAt = wonNow ? Number(current.wonAt) || Date.now() : 0;
     // 名单里没有我时才清已读：有我时保留，否则复查会反复清掉 unread 状态
     if (!wonNow) current.wonSeen = 0;
-    // 已开奖的帖子查一次正文，判断有没有 @ 全部中奖人。
     // 拉不到正文时保留原状态：网络失败不等于楼主没公布。
-    if (winners.length) {
-      const html = await luckyNotifyFetchPostHtml(current.postId);
-      if (html) current.announced = luckyNotifyAnnounced(html, winners) ? winners.length : 0;
-    }
+    if (html) current.announced = luckyNotifyAnnounced(html, winners) ? winners.length : 0;
     // 参与别人的抽奖且没中奖 → 记录没有用了，直接清掉。
     // 它是"点了评论就记"的推测数据，用户看不到，留着只会占地方。
     // （名单为空说明这帖无人中奖，同样清理）

@@ -6,10 +6,13 @@ const SUBMITTED_RECORDS_LIMIT = 100;
 const PUBLIC_LIST_LIMIT = 50;
 const PUBLIC_CONTRIBUTOR_LIMIT = 10;
 
+// 可以原样告诉用户的输入错误；其余异常（数据库等）只返回笼统提示，细节留在日志里。
+class InputError extends Error {}
+
 function text(value, maxLength = MAX_FIELD_LENGTH) {
   const normalized = String(value ?? '').trim().replace(/\s+/g, ' ');
-  if (!normalized) throw new Error('所有配置字段均为必填项');
-  if (normalized.length > maxLength) throw new Error(`字段不能超过 ${maxLength} 个字符`);
+  if (!normalized) throw new InputError('所有配置字段均为必填项');
+  if (normalized.length > maxLength) throw new InputError(`字段不能超过 ${maxLength} 个字符`);
   return normalized;
 }
 
@@ -170,20 +173,22 @@ export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: originHeaders(request) });
     const url = new URL(request.url);
+    // 各处理函数是异步的，必须 await，否则异常不会进入下面的 catch
     try {
       if (request.method === 'GET' && url.pathname === '/') return new Response(catalogPage(), { headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'public, max-age=300' } });
-      if (request.method === 'GET' && url.pathname === '/v1/public/machine-configs') return publicMachineConfigs(request, env, url);
-      if (request.method === 'GET' && url.pathname === '/v1/public/summary') return publicSummary(request, env);
-      if (request.method === 'GET' && url.pathname === '/v1/public/contributors') return publicContributors(request, env);
-      if (request.method === 'GET' && url.pathname === '/v1/machine-configs/exact') return exact(request, env, url);
-      if (request.method === 'GET' && url.pathname === '/v1/machine-configs/search') return search(request, env, url);
-      if (request.method === 'GET' && url.pathname === '/v1/machine-configs/submitted') return submitted(request, env, url);
-      if (request.method === 'POST' && url.pathname === '/v1/machine-configs') return create(request, env);
+      if (request.method === 'GET' && url.pathname === '/v1/public/machine-configs') return await publicMachineConfigs(request, env, url);
+      if (request.method === 'GET' && url.pathname === '/v1/public/summary') return await publicSummary(request, env);
+      if (request.method === 'GET' && url.pathname === '/v1/public/contributors') return await publicContributors(request, env);
+      if (request.method === 'GET' && url.pathname === '/v1/machine-configs/exact') return await exact(request, env, url);
+      if (request.method === 'GET' && url.pathname === '/v1/machine-configs/search') return await search(request, env, url);
+      if (request.method === 'GET' && url.pathname === '/v1/machine-configs/submitted') return await submitted(request, env, url);
+      if (request.method === 'POST' && url.pathname === '/v1/machine-configs') return await create(request, env);
       return json(request, { error: '未找到接口' }, 404);
     } catch (error) {
+      if (error instanceof SyntaxError) return json(request, { error: '请求 JSON 格式不正确' }, 400);
+      if (error instanceof InputError) return json(request, { error: error.message }, 400);
       console.error('machine catalog request failed', error);
-      const message = error instanceof SyntaxError ? '请求 JSON 格式不正确' : error?.message || '请求处理失败';
-      return json(request, { error: message }, 400);
+      return json(request, { error: '服务暂时不可用，请稍后重试' }, 500);
     }
   },
 };
