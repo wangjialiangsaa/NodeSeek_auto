@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NodeSeek auto
 // @namespace    https://www.nodeseek.com/
-// @version      1.5.1
+// @version      1.5.2
 // @description  NodeSeek 自定义背景与毛玻璃、自动文字对比色、交易模板、图片上传、主页自动续页、楼中楼与固定回复栏，支持抽奖自动回复和每日签到。
 // @author       vico, wangjialiangsaa
 // @homepageURL  https://github.com/wangjialiangsaa/NodeSeek_auto
@@ -25,7 +25,7 @@
   'use strict';
 
 const APP_ID = 'nsit-app';
-  const VERSION = '1.5.1';
+  const VERSION = '1.5.2';
   const NODEIMAGE_KEY = 'nsit-nodeimage-api-key';
   const RUNTIME_KEY = '__nodeSeekIssueTemplatesRuntime__';
   const STORAGE_KEY = 'nsit-single-server-draft-v1';
@@ -52,6 +52,7 @@ const APP_ID = 'nsit-app';
     ['threadedReading', '楼中楼阅读', '帖子楼中楼、下滑自动加载下一页和底部固定回复栏'],
     ['liveReplies', '回复自动更新', '读到帖子末页后每 20 秒左右自动拉取新回复并直接插入（需开启楼中楼阅读）'],
     ['floatWindow', '悬浮窗', '帖子、个人栏条目和发帖在页面正中的悬浮窗里打开，点窗口外面缩回；关闭后恢复整页跳转'],
+    ['directLinks', '外链直达', '帖子里的外部链接点击后直接打开目标网站，不经过「跳转提醒」页'],
     ['homeAutoLoad', '主页自动加载', '主页帖子列表下滑自动续页，保留当前排序和过滤设置'],
   ];
   const DEFAULT_FEATURE_FLAGS = Object.fromEntries(FEATURE_FLAGS.map(([key]) => [key, true]));
@@ -9858,6 +9859,33 @@ function installStickyHeader() {
     }, true);
   }
 
+/* 外链直达 -----------------------------------------------------------------
+   * 站点把帖子里的外链写成 /jump?to=<编码后的网址>，点击后先进「跳转提醒」页。
+   * 指针移上、按下、聚焦或点击时换回真实网址，状态栏预览、右键复制和中键打开也随之正确。
+   * 按需逐条处理，不扫描整页，续页和自动更新插入的新楼层同样生效。 */
+  function directLinkTarget(link) {
+    if (!link || !/^https?:$/.test(link.protocol) || !/^\/jump\/?$/.test(link.pathname)) return '';
+    if (link.origin !== location.origin && !['nodeseek.com', 'www.nodeseek.com'].includes(link.hostname)) return '';
+    try {
+      const target = new URL(new URLSearchParams(link.search).get('to') || '');
+      // 只放行网页地址；javascript: 等其它协议仍交给站点的提醒页
+      return /^https?:$/.test(target.protocol) ? target.href : '';
+    } catch (_) { return ''; }
+  }
+
+  function installDirectLinks() {
+    const restore = event => {
+      const link = event.target?.closest?.('a[href*="/jump"]');
+      const target = link && featureEnabled('directLinks') ? directLinkTarget(link) : '';
+      if (!target) return;
+      link.href = target;
+      if (!link.target) link.target = '_blank';
+      // 站点原来经由跳转页打开，目标网站看不到来自哪个帖子，这里保持一致
+      link.rel = 'noopener noreferrer';
+    };
+    for (const type of ['pointerover', 'pointerdown', 'focusin', 'click']) window.addEventListener(type, restore, { capture: true, passive: true });
+  }
+
 function replyEditor() {
     const replyCodeMirror = Array.from(document.querySelectorAll('.CodeMirror')).find((element) => !element.closest(`#${APP_ID}`) && !element.closest('#editor-body'));
     if (replyCodeMirror) return replyCodeMirror;
@@ -10479,6 +10507,7 @@ function replyEditor() {
   injectBaseStyles();
   const customBackground = installCustomBackground();
   const stickyHeader = installStickyHeader();
+  installDirectLinks();
   installFloatWindows();
   window[RUNTIME_KEY]?.disconnect?.();
   installCommentListResponseListener();

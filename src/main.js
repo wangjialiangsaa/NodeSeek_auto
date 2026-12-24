@@ -619,6 +619,7 @@
   injectBaseStyles();
   const customBackground = installCustomBackground();
   const stickyHeader = installStickyHeader();
+  installDirectLinks();
   installFloatWindows();
   window[RUNTIME_KEY]?.disconnect?.();
   installCommentListResponseListener();

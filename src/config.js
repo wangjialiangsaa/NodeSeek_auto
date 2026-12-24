@@ -1,5 +1,5 @@
   const APP_ID = 'nsit-app';
-  const VERSION = '1.5.1';
+  const VERSION = '1.5.2';
   const NODEIMAGE_KEY = 'nsit-nodeimage-api-key';
   const RUNTIME_KEY = '__nodeSeekIssueTemplatesRuntime__';
   const STORAGE_KEY = 'nsit-single-server-draft-v1';
@@ -26,6 +26,7 @@
     ['threadedReading', '楼中楼阅读', '帖子楼中楼、下滑自动加载下一页和底部固定回复栏'],
     ['liveReplies', '回复自动更新', '读到帖子末页后每 20 秒左右自动拉取新回复并直接插入（需开启楼中楼阅读）'],
     ['floatWindow', '悬浮窗', '帖子、个人栏条目和发帖在页面正中的悬浮窗里打开，点窗口外面缩回；关闭后恢复整页跳转'],
+    ['directLinks', '外链直达', '帖子里的外部链接点击后直接打开目标网站，不经过「跳转提醒」页'],
     ['homeAutoLoad', '主页自动加载', '主页帖子列表下滑自动续页，保留当前排序和过滤设置'],
   ];
   const DEFAULT_FEATURE_FLAGS = Object.fromEntries(FEATURE_FLAGS.map(([key]) => [key, true]));
