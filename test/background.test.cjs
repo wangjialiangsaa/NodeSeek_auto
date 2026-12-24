@@ -126,3 +126,14 @@ test('contrast samples the visible cover crop so offscreen bright borders cannot
   const palette = backgroundPalette(sample, { opacity: 74, autoContrast: true }, { left: .75, top: 0, width: .25, height: 1 });
   assert.equal(palette.mode, 'dark'); assertReadable(palette);
 });
+
+// 站点的标签组件文字和底色各用一组变量，只换文字会变成浅字配白底。
+test('post tabs, tables and other fixed surfaces follow the background palette together with their text', () => {
+  const dom = new JSDOM('<html><head></head><body></body></html>', { runScripts: 'outside-only' });
+  dom.window.eval(`${source}\ninjectBackgroundStyles();`);
+  const css = dom.window.document.getElementById('nsit-background-style').textContent;
+  const body = css.match(/html\.nsit-background-on body\{([^}]*)\}/)[1];
+  for (const token of ['tab-text', 'tab-text-hover', 'tab-active-text', 'body-text', 'tabs-bg', 'tabs-border', 'tab-hover-bg', 'tab-active-bg', 'body-bg', 'disabled-text']) assert.match(body, new RegExp(`--${token}:var\\(--nsbg-`), token);
+  for (const selector of ['(table,details){background:', 'table thead th{background:', '(h3,h4,h5,h6,.markdown-alert){color:', '.card.note{background-color:', ':not(pre)>code']) assert.ok(css.includes(selector), selector);
+  dom.window.close();
+});

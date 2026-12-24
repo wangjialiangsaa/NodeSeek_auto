@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NodeSeek auto
 // @namespace    https://www.nodeseek.com/
-// @version      1.5.0
+// @version      1.5.1
 // @description  NodeSeek 自定义背景与毛玻璃、自动文字对比色、交易模板、图片上传、主页自动续页、楼中楼与固定回复栏，支持抽奖自动回复和每日签到。
 // @author       vico, wangjialiangsaa
 // @homepageURL  https://github.com/wangjialiangsaa/NodeSeek_auto
@@ -25,7 +25,7 @@
   'use strict';
 
 const APP_ID = 'nsit-app';
-  const VERSION = '1.5.0';
+  const VERSION = '1.5.1';
   const NODEIMAGE_KEY = 'nsit-nodeimage-api-key';
   const RUNTIME_KEY = '__nodeSeekIssueTemplatesRuntime__';
   const STORAGE_KEY = 'nsit-single-server-draft-v1';
@@ -8942,7 +8942,8 @@ const BACKGROUND_SETTINGS_KEY = 'nsit-background-settings-v1';
       html.nsit-background-on body{background:transparent!important;isolation:isolate;color:var(--nsbg-ink)!important;
         --bg-main-color:var(--nsbg-solid);--bg-sub-color:var(--nsbg-solid);
         --text-color:var(--nsbg-ink);--body-text:var(--nsbg-ink);--gray-color:var(--nsbg-muted);
-        --link-color:var(--nsbg-link);--link-hover-color:var(--nsbg-ink);--tab-text:var(--nsbg-muted);--tab-text-hover:var(--nsbg-ink);--tab-active-text:var(--nsbg-ink)}
+        --link-color:var(--nsbg-link);--link-hover-color:var(--nsbg-ink);--tab-text:var(--nsbg-muted);--tab-text-hover:var(--nsbg-ink);--tab-active-text:var(--nsbg-ink);
+        --tabs-bg:var(--nsbg-solid);--tabs-border:var(--nsbg-border);--tab-hover-bg:var(--nsbg-border);--tab-active-bg:var(--nsbg-solid);--body-bg:var(--nsbg-solid);--disabled-text:var(--nsbg-muted)}
       [data-nsit-background-layer]{position:fixed;inset:0;z-index:-2;pointer-events:none;background-color:#111827;background-size:cover;background-repeat:no-repeat;background-position:50% 50%}
       html.nsit-background-on #nsk-body{position:relative;background:transparent!important;color:var(--nsbg-ink)!important}
       html.nsit-background-on #nsk-body::before,html.nsit-background-on #nsk-left-panel-container .nsk-panel.category-list::before,html.nsit-background-on body>header::before,html.nsit-background-on body>footer::before,html.nsit-background-on #editor.nst-fixed-editor::before{
@@ -8970,6 +8971,18 @@ const BACKGROUND_SETTINGS_KEY = 'nsit-background-settings-v1';
       html.nsit-background-on #editor.nst-fixed-editor{background:transparent!important;color:var(--nsbg-ink)}
       html.nsit-background-on #editor .nst-editor-head{background:transparent!important;color:var(--nsbg-ink)}
       html.nsit-background-on #nsk-body .post-content a{color:var(--nsbg-link)}
+      /* The site hard-codes these surfaces and headings for its own theme. Text
+         already follows the wallpaper palette, so the surfaces must follow too. */
+      html.nsit-background-on #nsk-body .post-content :is(h3,h4,h5,h6,.markdown-alert){color:var(--nsbg-ink)}
+      html.nsit-background-on #nsk-body .post-content :is(table,details){background:rgba(128,128,128,.1);border-color:var(--nsbg-border)}
+      html.nsit-background-on #nsk-body .post-content table thead th{background:rgba(128,128,128,.16)}
+      html.nsit-background-on[data-nsit-background-tone="dark"] #nsk-body .post-content .card.note{background-color:rgba(213,240,195,.2)}
+      html.nsit-background-on[data-nsit-background-tone="dark"] #nsk-body .post-content .card.warning{background-color:rgba(255,186,181,.2)}
+      html.nsit-background-on[data-nsit-background-tone="dark"] #nsk-body .post-content .card.info{background-color:rgba(198,227,255,.2)}
+      html.nsit-background-on[data-nsit-background-tone="dark"] #nsk-body .post-content .card.draft{background-color:rgba(235,191,235,.2)}
+      /* Light-theme inline code sits on translucent yellow; back it with the
+         native page color so its native dark text stays readable. */
+      html.nsit-background-on body:not(.dark-layout) .post-content :is(:not(pre)>code,pre:not(:has(code)):not(.shiki)){background:linear-gradient(rgba(255,255,153,.33),rgba(255,255,153,.33)) var(--nsbg-native-bg-main-color)}
       /* Keep syntax highlighting, badges, action colors and editor contents in
          their native theme. Never apply a universal foreground override. */
       html.nsit-background-on body :is(pre,code,kbd,samp,#editor .md-editor,.CodeMirror){
